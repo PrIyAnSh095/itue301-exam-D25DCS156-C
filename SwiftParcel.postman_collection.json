@@ -1,0 +1,371 @@
+{
+  "info": {
+    "name": "SwiftParcel API — ITUE301 Exam (D25DCS156)",
+    "_postman_id": "d25dcs156-swiftparcel-collection-v1",
+    "description": "Complete Postman v2.1 collection for SwiftParcel (Customer, Agent, and Admin endpoints). Import into Postman and run Login requests to auto-populate JWT collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "customerToken", "value": "" },
+    { "key": "agentToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "hubId", "value": "" },
+    { "key": "parcelId", "value": "" },
+    { "key": "trackingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register Customer (Ignores Role Injection)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Priyansh Test\",\n  \"email\": \"priyansh.test@swiftparcel.in\",\n  \"password\": \"Customer@123\",\n  \"phone\": \"9876543210\",\n  \"role\": \"agent\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Duplicate Email (409 Error)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate User\",\n  \"email\": \"priyansh.customer@swiftparcel.in\",\n  \"password\": \"Customer@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login - Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('customerToken', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priyansh.customer@swiftparcel.in\",\n  \"password\": \"Customer@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login - Agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('agentToken', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"agent@swiftparcel.in\",\n  \"password\": \"Agent@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login - Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('adminToken', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@swiftparcel.in\",\n  \"password\": \"Admin@123\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Hubs (Caching)",
+      "item": [
+        {
+          "name": "Get All Hubs (Check X-Cache MISS then HIT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (Array.isArray(res.hubs)) {",
+                  "  const op = res.hubs.find(h => h.isOperational);",
+                  "  if (op) pm.collectionVariables.set('hubId', op._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "hubs"]
+            }
+          }
+        },
+        {
+          "name": "Toggle Hub Status (Agent Only - Invalidates Cache)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hubs/{{hubId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "hubs", "{{hubId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Parcels",
+      "item": [
+        {
+          "name": "Book Parcel (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.parcel) {",
+                  "  pm.collectionVariables.set('parcelId', res.parcel._id);",
+                  "  pm.collectionVariables.set('trackingId', res.parcel.trackingId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/parcels",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "parcels"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"Bengaluru\",\n  \"weightKg\": 2.5,\n  \"serviceType\": \"express\",\n  \"charge\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Book Parcel - Validation Error (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/parcels",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "parcels"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"Delhi\",\n  \"weightKg\": \"invalid\",\n  \"serviceType\": \"standard\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Parcels (Customer)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/parcels/my",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "parcels", "my"]
+            }
+          }
+        },
+        {
+          "name": "Cancel Booked Parcel (Owner Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/parcels/{{trackingId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "parcels", "{{trackingId}}", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "Advance Parcel Status (Agent Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/parcels/{{trackingId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "parcels", "{{trackingId}}", "status"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in-transit\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin",
+      "item": [
+        {
+          "name": "Admin - Get All Parcels",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/parcels",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "parcels"]
+            }
+          }
+        },
+        {
+          "name": "Admin - Get Parcel Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "stats"]
+            }
+          }
+        },
+        {
+          "name": "Admin - Get All Hubs",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/hubs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "hubs"]
+            }
+          }
+        },
+        {
+          "name": "Admin - Toggle Hub Operational Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/hubs/{{hubId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "hubs", "{{hubId}}"]
+            }
+          }
+        },
+        {
+          "name": "Admin - Forbidden for Customer (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "stats"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
