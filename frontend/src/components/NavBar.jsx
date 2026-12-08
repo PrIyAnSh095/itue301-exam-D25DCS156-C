@@ -23,7 +23,32 @@ export default function NavBar() {
       <div className="navbar-inner">
         <Link to={homePath} className="brand">
           <span className="brand-mark" aria-hidden="true">
-            SP
+            <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+              <path
+                d="M32 10L52 21V43L32 54L12 43V21L32 10Z"
+                stroke="#FFFFFF"
+                strokeWidth="4.2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M12 21L32 32L52 21"
+                stroke="#FFFFFF"
+                strokeWidth="4.2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M32 32V54"
+                stroke="#FFFFFF"
+                strokeWidth="4.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M22 15.5L42 26.5"
+                stroke="#BFDBFE"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </span>
           <span className="brand-text">
             SwiftParcel

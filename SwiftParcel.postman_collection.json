@@ -194,6 +194,31 @@
           "name": "Book Parcel (201 Created)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl') || 'http://localhost:5000';",
+                  "const currentHubId = pm.collectionVariables.get('hubId');",
+                  "pm.sendRequest(`${baseUrl}/api/v1/hubs`, (err, res) => {",
+                  "  if (!err && res && res.code === 200) {",
+                  "    const data = res.json();",
+                  "    if (Array.isArray(data.hubs)) {",
+                  "      const currentIsOp = data.hubs.find(h => h._id === currentHubId && h.isOperational);",
+                  "      if (!currentIsOp) {",
+                  "        const op = data.hubs.find(h => h.isOperational);",
+                  "        if (op) {",
+                  "          pm.variables.set('hubId', op._id);",
+                  "          pm.collectionVariables.set('hubId', op._id);",
+                  "        }",
+                  "      }",
+                  "    }",
+                  "  }",
+                  "});"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
